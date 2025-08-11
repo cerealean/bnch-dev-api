@@ -6,6 +6,7 @@ A simple, lightweight REST API built with Slim Framework 4 and PHP 8.4.
 
 - ✅ RESTful API endpoints with UUID primary keys
 - ✅ JSON request/response handling with validation
+- ✅ JSON Body Parser Middleware for automatic request parsing
 - ✅ CORS middleware for cross-origin requests
 - ✅ Comprehensive input validation and sanitization
 - ✅ Error handling and JSON parsing protection
@@ -13,6 +14,7 @@ A simple, lightweight REST API built with Slim Framework 4 and PHP 8.4.
 - ✅ Modern PHP 8.4 features
 - ✅ Composer autoloading
 - ✅ Development server ready
+- ✅ Comprehensive test suite
 
 ## Requirements
 
@@ -111,14 +113,18 @@ composer analyze
 ## Project Structure
 
 ```
-├── public/           # Web server document root
-│   └── index.php    # Application entry point
-├── src/             # Application source code
-│   ├── Application/ # Main application class
-│   └── Controllers/ # API controllers
-├── tests/           # Unit tests
-├── composer.json    # Dependencies and scripts
-└── README.md       # This file
+├── public/             # Web server document root
+│   └── index.php      # Application entry point
+├── src/               # Application source code
+│   ├── Application/   # Main application class and routes
+│   ├── Controllers/   # API controllers
+│   └── Middleware/    # Custom middleware (JSON parser)
+├── tests/             # Unit and integration tests
+│   ├── Controllers/   # Controller tests
+│   └── Middleware/    # Middleware tests
+├── docs/              # Documentation
+├── composer.json      # Dependencies and scripts
+└── README.md         # This file
 ```
 
 ## Built With

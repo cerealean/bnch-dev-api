@@ -6,6 +6,7 @@ namespace App\Application;
 
 use Slim\App as SlimApp;
 use App\Controllers\UserController;
+use App\Middleware\JsonBodyParserMiddleware;
 
 class Routes
 {
@@ -26,8 +27,10 @@ class Routes
         // User API endpoints
         $app->get('/api/v1/users', [UserController::class, 'getUsers']);
         $app->get('/api/v1/users/{id}', [UserController::class, 'getUser']);
-        $app->post('/api/v1/users', [UserController::class, 'createUser']);
-        $app->put('/api/v1/users/{id}', [UserController::class, 'updateUser']);
+        $app->post('/api/v1/users', [UserController::class, 'createUser'])
+            ->add(new JsonBodyParserMiddleware());
+        $app->put('/api/v1/users/{id}', [UserController::class, 'updateUser'])
+            ->add(new JsonBodyParserMiddleware());
         $app->delete('/api/v1/users/{id}', [UserController::class, 'deleteUser']);
     }
 }

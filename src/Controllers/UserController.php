@@ -7,6 +7,7 @@ namespace App\Controllers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Ramsey\Uuid\Uuid;
+use App\Middleware\JsonBodyParserMiddleware;
 
 class UserController
 {
@@ -41,10 +42,7 @@ class UserController
     
     public function createUser(Request $request, Response $response): Response
     {
-        $data = $this->parseJsonBody($request);
-        if ($data === null) {
-            return $this->errorResponse($response, 'Invalid JSON format', 400);
-        }
+        $data = JsonBodyParserMiddleware::getJsonBody($request);
         
         $validationErrors = $this->validateUserData($data);
         if (!empty($validationErrors)) {
@@ -69,11 +67,7 @@ class UserController
     public function updateUser(Request $request, Response $response, array $args): Response
     {
         $id = $args['id'];
-        $data = $this->parseJsonBody($request);
-        
-        if ($data === null) {
-            return $this->errorResponse($response, 'Invalid JSON format', 400);
-        }
+        $data = JsonBodyParserMiddleware::getJsonBody($request);
         
         $userIndex = $this->findUserIndexById($id);
         if ($userIndex === false) {
@@ -121,21 +115,6 @@ class UserController
             'success' => true,
             'message' => 'User deleted successfully'
         ]);
-    }
-    
-    private function parseJsonBody(Request $request): ?array
-    {
-        $body = $request->getBody()->getContents();
-        if (empty($body)) {
-            return [];
-        }
-        
-        $data = json_decode($body, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            return null;
-        }
-        
-        return $data;
     }
     
     private function validateUserData(array $data, bool $requireAll = true): array
