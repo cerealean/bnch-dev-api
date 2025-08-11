@@ -1,0 +1,51 @@
+# Dependencies
+/vendor/
+/node_modules/
+composer.phar
+
+# Environment files
+.env
+.env.local
+.env.production
+.env.staging
+.env.testing
+
+# IDE and editor files
+/.vscode/
+/.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+/logs/
+/storage/logs/
+
+# Cache and temporary files
+/cache/
+/tmp/
+/temp/
+*.tmp
+*.cache
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# PHP specific
+*.php~
+*.php.bak
+.phpunit.result.cache
+/coverage/
+/build/
+
+# Application specific
+/public/uploads/
+/storage/
+!/storage/.gitkeep
