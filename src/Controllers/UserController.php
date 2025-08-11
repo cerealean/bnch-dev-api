@@ -6,127 +6,197 @@ namespace App\Controllers;
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Ramsey\Uuid\Uuid;
 
 class UserController
 {
     private array $users = [
-        ['id' => 1, 'name' => 'John Doe', 'email' => 'john@example.com'],
-        ['id' => 2, 'name' => 'Jane Smith', 'email' => 'jane@example.com'],
-        ['id' => 3, 'name' => 'Bob Johnson', 'email' => 'bob@example.com']
+        ['id' => '550e8400-e29b-41d4-a716-446655440001', 'name' => 'John Doe', 'email' => 'john@example.com'],
+        ['id' => '550e8400-e29b-41d4-a716-446655440002', 'name' => 'Jane Smith', 'email' => 'jane@example.com'],
+        ['id' => '550e8400-e29b-41d4-a716-446655440003', 'name' => 'Bob Johnson', 'email' => 'bob@example.com']
     ];
     
     public function getUsers(Request $request, Response $response): Response
     {
-        $response->getBody()->write(json_encode([
+        return $this->jsonResponse($response, [
             'success' => true,
             'data' => $this->users
-        ]));
-        
-        return $response->withHeader('Content-Type', 'application/json');
+        ]);
     }
     
     public function getUser(Request $request, Response $response, array $args): Response
     {
-        $id = (int) $args['id'];
-        $user = array_filter($this->users, fn($u) => $u['id'] === $id);
+        $id = $args['id'];
+        $user = $this->findUserById($id);
         
-        if (empty($user)) {
-            $response->getBody()->write(json_encode([
-                'success' => false,
-                'message' => 'User not found'
-            ]));
-            return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+        if (!$user) {
+            return $this->errorResponse($response, 'User not found', 404);
         }
         
-        $response->getBody()->write(json_encode([
+        return $this->jsonResponse($response, [
             'success' => true,
-            'data' => array_values($user)[0]
-        ]));
-        
-        return $response->withHeader('Content-Type', 'application/json');
+            'data' => $user
+        ]);
     }
     
     public function createUser(Request $request, Response $response): Response
     {
-        $data = json_decode($request->getBody()->getContents(), true);
+        $data = $this->parseJsonBody($request);
+        if ($data === null) {
+            return $this->errorResponse($response, 'Invalid JSON format', 400);
+        }
         
-        if (!isset($data['name']) || !isset($data['email'])) {
-            $response->getBody()->write(json_encode([
-                'success' => false,
-                'message' => 'Name and email are required'
-            ]));
-            return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
+        $validationErrors = $this->validateUserData($data);
+        if (!empty($validationErrors)) {
+            return $this->errorResponse($response, implode(', ', $validationErrors), 400);
         }
         
         $newUser = [
-            'id' => count($this->users) + 1,
-            'name' => $data['name'],
-            'email' => $data['email']
+            'id' => $this->generateId(),
+            'name' => trim($data['name']),
+            'email' => strtolower(trim($data['email']))
         ];
         
         $this->users[] = $newUser;
         
-        $response->getBody()->write(json_encode([
+        return $this->jsonResponse($response, [
             'success' => true,
             'message' => 'User created successfully',
             'data' => $newUser
-        ]));
-        
-        return $response->withStatus(201)->withHeader('Content-Type', 'application/json');
+        ], 201);
     }
     
     public function updateUser(Request $request, Response $response, array $args): Response
     {
-        $id = (int) $args['id'];
-        $data = json_decode($request->getBody()->getContents(), true);
+        $id = $args['id'];
+        $data = $this->parseJsonBody($request);
         
-        $userIndex = array_search($id, array_column($this->users, 'id'));
+        if ($data === null) {
+            return $this->errorResponse($response, 'Invalid JSON format', 400);
+        }
         
+        $userIndex = $this->findUserIndexById($id);
         if ($userIndex === false) {
-            $response->getBody()->write(json_encode([
-                'success' => false,
-                'message' => 'User not found'
-            ]));
-            return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+            return $this->errorResponse($response, 'User not found', 404);
         }
         
-        if (isset($data['name'])) {
-            $this->users[$userIndex]['name'] = $data['name'];
+        $updateData = array_intersect_key($data, array_flip(['name', 'email']));
+        if (empty($updateData)) {
+            return $this->errorResponse($response, 'No valid fields to update', 400);
         }
         
-        if (isset($data['email'])) {
-            $this->users[$userIndex]['email'] = $data['email'];
+        $validationErrors = $this->validateUserData($updateData, false);
+        if (!empty($validationErrors)) {
+            return $this->errorResponse($response, implode(', ', $validationErrors), 400);
         }
         
-        $response->getBody()->write(json_encode([
+        if (isset($updateData['name'])) {
+            $this->users[$userIndex]['name'] = trim($updateData['name']);
+        }
+        
+        if (isset($updateData['email'])) {
+            $this->users[$userIndex]['email'] = strtolower(trim($updateData['email']));
+        }
+        
+        return $this->jsonResponse($response, [
             'success' => true,
             'message' => 'User updated successfully',
             'data' => $this->users[$userIndex]
-        ]));
-        
-        return $response->withHeader('Content-Type', 'application/json');
+        ]);
     }
     
     public function deleteUser(Request $request, Response $response, array $args): Response
     {
-        $id = (int) $args['id'];
-        $userIndex = array_search($id, array_column($this->users, 'id'));
+        $id = $args['id'];
+        $userIndex = $this->findUserIndexById($id);
         
         if ($userIndex === false) {
-            $response->getBody()->write(json_encode([
-                'success' => false,
-                'message' => 'User not found'
-            ]));
-            return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+            return $this->errorResponse($response, 'User not found', 404);
         }
         
         unset($this->users[$userIndex]);
+        $this->users = array_values($this->users); // Re-index array
         
-        $response->getBody()->write(json_encode([
+        return $this->jsonResponse($response, [
             'success' => true,
             'message' => 'User deleted successfully'
-        ]));
+        ]);
+    }
+    
+    private function parseJsonBody(Request $request): ?array
+    {
+        $body = $request->getBody()->getContents();
+        if (empty($body)) {
+            return [];
+        }
         
-        return $response->withHeader('Content-Type', 'application/json');
+        $data = json_decode($body, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            return null;
+        }
+        
+        return $data;
+    }
+    
+    private function validateUserData(array $data, bool $requireAll = true): array
+    {
+        $errors = [];
+        
+        if ($requireAll || isset($data['name'])) {
+            if (empty($data['name']) || !is_string($data['name'])) {
+                $errors[] = 'Name is required and must be a non-empty string';
+            } elseif (strlen(trim($data['name'])) < 2) {
+                $errors[] = 'Name must be at least 2 characters long';
+            }
+        }
+        
+        if ($requireAll || isset($data['email'])) {
+            if (empty($data['email']) || !is_string($data['email'])) {
+                $errors[] = 'Email is required and must be a string';
+            } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+                $errors[] = 'Email must be a valid email address';
+            }
+        }
+        
+        return $errors;
+    }
+    
+    private function generateId(): string
+    {
+        return Uuid::uuid4()->toString();
+    }
+    
+    private function findUserById(string $id): ?array
+    {
+        foreach ($this->users as $user) {
+            if ($user['id'] === $id) {
+                return $user;
+            }
+        }
+        return null;
+    }
+    
+    private function findUserIndexById(string $id): int|false
+    {
+        foreach ($this->users as $index => $user) {
+            if ($user['id'] === $id) {
+                return $index;
+            }
+        }
+        return false;
+    }
+    
+    private function jsonResponse(Response $response, array $data, int $status = 200): Response
+    {
+        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
+    }
+    
+    private function errorResponse(Response $response, string $message, int $status = 400): Response
+    {
+        return $this->jsonResponse($response, [
+            'success' => false,
+            'message' => $message
+        ], $status);
     }
 }
