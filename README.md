@@ -4,9 +4,11 @@ A simple, lightweight REST API built with Slim Framework 4 and PHP 8.4.
 
 ## Features
 
-- ✅ RESTful API endpoints
-- ✅ JSON request/response handling
-- ✅ Error handling and logging
+- ✅ RESTful API endpoints with UUID primary keys
+- ✅ JSON request/response handling with validation
+- ✅ CORS middleware for cross-origin requests
+- ✅ Comprehensive input validation and sanitization
+- ✅ Error handling and JSON parsing protection
 - ✅ PSR-7 HTTP message interfaces
 - ✅ Modern PHP 8.4 features
 - ✅ Composer autoloading
@@ -63,10 +65,10 @@ scoop install php composer
 
 ### Users
 - `GET /api/v1/users` - Get all users
-- `GET /api/v1/users/{id}` - Get user by ID
-- `POST /api/v1/users` - Create new user
-- `PUT /api/v1/users/{id}` - Update user
-- `DELETE /api/v1/users/{id}` - Delete user
+- `GET /api/v1/users/{uuid}` - Get user by UUID
+- `POST /api/v1/users` - Create new user (requires name and email)
+- `PUT /api/v1/users/{uuid}` - Update user (partial updates supported)
+- `DELETE /api/v1/users/{uuid}` - Delete user
 
 ## Example Usage
 
@@ -84,9 +86,14 @@ curl -X POST http://localhost:8080/api/v1/users \
 
 ### Update a user
 ```bash
-curl -X PUT http://localhost:8080/api/v1/users/1 \
+curl -X PUT http://localhost:8080/api/v1/users/550e8400-e29b-41d4-a716-446655440001 \
   -H "Content-Type: application/json" \
   -d '{"name": "John Updated", "email": "john.updated@example.com"}'
+```
+
+### Delete a user
+```bash
+curl -X DELETE http://localhost:8080/api/v1/users/550e8400-e29b-41d4-a716-446655440001
 ```
 
 ## Development
